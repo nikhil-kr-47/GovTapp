@@ -19,6 +19,7 @@ model User {
   createdAt DateTime @default(now())
   categories UserCategory[]
   savedTenders SavedTender[]
+  webhooks WebhookSubscription[]
 }
 
 model Category{
@@ -26,6 +27,8 @@ model Category{
   name String @unique
   tenders Tender[]
   users UserCategory[]
+  webhooks     WebhookSubscription[]
+
 }
 
 model UserCategory{
@@ -63,4 +66,59 @@ model SavedTender {
 
   @@unique([userId, tenderId])
   @@index([tenderId])
+}
+
+// For subscriptions
+model WebhookSubscription {
+  id           String    @id @default(uuid())
+  url          String
+  description  String?
+  secretKey    String    @unique
+  isActive     Boolean   @default(true)
+  events       String[]  @default(["tender.discovered"])
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId       String
+  category     Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  categoryId   String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  eventsQueue  OutboxEvent[]
+  deliveryLogs WebhookDeliveryLog[]
+  @@index([userId])
+}
+
+// Table queue (Transactional Outbox)
+model OutboxEvent {
+  id              String               @id @default(uuid())
+  eventType       String
+  payload         Json
+  status          String               @default("PENDING")
+  retryCount      Int                  @default(0)
+  maxRetries      Int                  @default(5)
+  nextRetryAt     DateTime             @default(now())
+  idempotencyKey  String               @unique @default(uuid())
+  subscription    WebhookSubscription  @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  subscriptionId  String
+
+  deliveryLogs    WebhookDeliveryLog[]
+  @@index([status, nextRetryAt])
+  @@index([subscriptionId])
+}
+
+// WebhookDeliveryLog
+model WebhookDeliveryLog {
+  id             String               @id @default(uuid())
+  statusCode     Int?
+  durationMs     Int
+  responseBody   String?
+  error          String?
+  attemptNumber  Int
+  deliveredAt    DateTime             @default(now())
+  event          OutboxEvent          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  eventId        String
+  subscription   WebhookSubscription  @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  subscriptionId String
+  @@index([subscriptionId])
+  @@index([eventId])
 }
