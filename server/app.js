@@ -9,7 +9,8 @@ import runScraper from "./scripts/scraper.js";
 import authRoute from "./routes/auth.js";
 import catRoute from "./routes/categories.js";
 import tenderRoute from "./routes/tenders.js";
-import {authLimiter,scraperLimiter,apiLimiter} from "./middlewares/rateLimiter.js"
+import {authLimiter,scraperLimiter,apiLimiter} from "./middlewares/rateLimiter.js";
+import webhookRoute from './routes/webhook.js';
 
 const port = process.env.PORT || 8000;
 
@@ -78,6 +79,7 @@ app.get("/api/cron/scrape", scraperLimiter, async (req, res) => {
 app.use("/api/auth",authLimiter,authRoute);
 app.use('/api/categories',apiLimiter, catRoute);
 app.use('/api/tenders',apiLimiter, tenderRoute);
+app.use('/api/webhooks',apiLimiter,webhookRoute);
 
 // Global Error Handler
 app.use((err, req, res, next) => {
