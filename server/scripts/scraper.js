@@ -4,6 +4,7 @@ import * as cheerio from 'cheerio';
 import { prisma } from "../lib/prisma.js";
 import sendAlert from '../utils/sendAlert.js';
 import {generateEmbedding} from '../lib/ai.js';
+import {dispatchWebhook} from '../workers/webhookDispatcher.js';
 
 
 // Target sources from eprocure.gov.in (no CAPTCHA required)
@@ -279,16 +280,59 @@ async function runScraper() {
         continue;
       }
 
-      const saved = await prisma.tender.create({
-        data: {
-          title: tender.title,
-          department: tender.department,
-          referenceNo: tender.referenceNo,
-          sourceUrl: tender.sourceUrl,
-          categoryId: categoryId || null,
-          deadline: deadline,
-        },
-      });
+      // const saved = await prisma.tender.create({
+      //   data: {
+      //     title: tender.title,
+      //     department: tender.department,
+      //     referenceNo: tender.referenceNo,
+      //     sourceUrl: tender.sourceUrl,
+      //     categoryId: categoryId || null,
+      //     deadline: deadline,
+      //   },
+      // });
+
+      const saved=await prisma.$transaction(async(tx)=>{
+          const createdTender=await tx.tender.create({
+            data:{
+               title: tender.title,
+               department: tender.department,
+               referenceNo: tender.referenceNo,
+               sourceUrl: tender.sourceUrl,
+               categoryId: categoryId || null,
+               deadline: deadline,
+            }
+          });
+
+          const matchingSubs=await tx.webhookSubscription.findMany({
+            where:{
+              isActive:true,
+              categoryId
+            }
+          });
+
+          if(matchingSubs.length>0){
+            await tx.outboxEvent.createMany({
+              data:matchingSubs.map(sub=>{
+                return {
+                  eventType:"tender.discovered",
+                  payload:{
+                    id: createdTender.id,
+                    title: tender.title,
+                    department: tender.department,
+                    referenceNo: tender.referenceNo,
+                    sourceUrl: tender.sourceUrl,
+                    categoryId: categoryId || null,
+                    deadline: deadline,
+                  },
+                  subscriptionId:sub.id
+                }
+              })
+            });
+          }
+
+          return createdTender;
+      })
+
 
       try{
         const textToEmbed = `${saved.title} - ${saved.department || 'Central Government'}`;
