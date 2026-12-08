@@ -4,7 +4,7 @@ on:
   schedule:
     # Runs every day at 02:30 UTC = 08:00 AM IST
     - cron: '30 2 * * *'
-  # Allows triggering manually from the GitHub Actions tab anytime
+  # Allows triggering manually from the GitHub Actions tab anytime by giving a button in github
   workflow_dispatch:
 
 jobs:

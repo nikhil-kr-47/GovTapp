@@ -306,7 +306,9 @@ async function runScraper() {
           const matchingSubs=await tx.webhookSubscription.findMany({
             where:{
               isActive:true,
-              categoryId
+              OR: categoryId
+                ? [{ categoryId }, { categoryId: null }]
+                : [{ categoryId: null }],
             }
           });
 
@@ -373,6 +375,9 @@ async function runScraper() {
         }
       }
     }
+
+     // Dispatch queued Outbox webhooks
+    await dispatchWebhook();
 
     stats.success = true;
     console.log(`Scraping run completed: ${stats.newSaved} new tenders saved, ${stats.duplicatesSkipped} duplicates skipped.`);

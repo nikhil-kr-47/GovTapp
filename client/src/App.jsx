@@ -6,6 +6,7 @@ import Categories from "./pages/categories";
 import Dashboard from "./pages/dashBoard";
 import ProtectedRoute from "./components/protectedRoute";
 import Navbar from "./components/navbar";
+import Webhooks from './pages/webhooks';
 
 function App() {
   return (
@@ -33,6 +34,11 @@ function App() {
                 </ProtectedRoute>
               }
             />
+            <Route path="/webhooks" element={
+              <ProtectedRoute>
+                <Webhooks />
+              </ProtectedRoute>
+            }></Route>
           </Routes>
         </main>
       </div>

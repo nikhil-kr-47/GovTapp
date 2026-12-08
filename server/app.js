@@ -11,6 +11,8 @@ import catRoute from "./routes/categories.js";
 import tenderRoute from "./routes/tenders.js";
 import {authLimiter,scraperLimiter,apiLimiter} from "./middlewares/rateLimiter.js";
 import webhookRoute from './routes/webhook.js';
+import wrapAsync from "./middlewares/wrapAsync.js";
+import {dispatchWebhook} from './workers/webhookDispatcher.js';
 
 const port = process.env.PORT || 8000;
 
@@ -42,15 +44,6 @@ app.listen(port,()=>{
     console.log("App started");
 });
 
-
-// Schedule scraper to run every morning at 8:00 AM (server time)
-cron.schedule("0 8 * * *", () => {
-  console.log("Running scheduled daily tender scraper...");
-  runScraper();
-},{
-  timezone: "Asia/Kolkata" // Sets your local time zone so 8 AM means 8 AM IST
-});
-
 app.get("/",(req,res)=>{
     res.send("App is listening");
 });
@@ -72,6 +65,20 @@ app.get("/api/cron/scrape", scraperLimiter, async (req, res) => {
     });
   } catch (err) {
     console.error("Scraper failed:", err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+//Cron api for waking the dispatcher
+app.get("/api/cron/dispatch-webhooks", async (req, res) => {
+  console.log("⏰ Triggering dispatching webhooks via cron job...");
+  try {
+    await dispatchWebhook();
+    res.json({
+      message: "Dispatcher executed successfully!",
+    });
+  } catch (err) {
+    console.error("Dispatcher failed:", err);
     res.status(500).json({ error: err.message });
   }
 });

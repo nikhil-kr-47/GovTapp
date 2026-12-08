@@ -1,0 +1,21 @@
+name: "Webhooks Dipatcher"
+
+on: 
+    schedule:
+        - cron: '0 * * * *'
+
+  # Allows triggering manually from the GitHub Actions tab anytime by giving a button in github
+    workflow_dispatch:
+
+jobs:
+    dispatch_webhooks:
+        name: Webhook Dispatcher
+        runs-on: ubuntu-latest
+
+        steps:
+            - name: Trigger the dispatcher
+              run: |
+                echo "Waking up the dispatcher...."
+                RESPONSE=$(curl -f -s -m 120 "https://govtapp.onrender.com/api/cron/dispatch-webhooks")
+                echo "response=$RESPONSE"
+
