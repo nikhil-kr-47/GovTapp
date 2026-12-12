@@ -20,6 +20,8 @@ model User {
   categories UserCategory[]
   savedTenders SavedTender[]
   webhooks WebhookSubscription[]
+  subscription UserSubscription?
+  payments Payment[]
 }
 
 model Category{
@@ -121,4 +123,57 @@ model WebhookDeliveryLog {
   subscriptionId String
   @@index([subscriptionId])
   @@index([eventId])
+}
+
+// RateCard / Pricing Plans (seeded by admin/script)
+model Plan {
+  id String @id @default(uuid())
+  name String @unique// "FREE", "PRO", "ENTERPRISE"
+  displayName String 
+  priceInPaise     Int                // Store in paise (e.g. 49900 = ₹499), NEVER Float!
+  maxWebhooks Int 
+  billingCycleDays Int @default(30)
+  isActive Boolean @default(true)
+  subscriptions UserSubscription[]
+  payments Payment[]
+}
+
+//Organization's Active Subscription & Billing Cycle
+model UserSubscription{
+  id String @id @default(uuid())
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  userId String @unique
+  plan Plan @relation(fields:[planId],references:[id])
+  planId String
+  status             String    @default("ACTIVE") // ACTIVE, PAST_DUE, EXPIRED, CANCELLED
+  currentPeriodStart DateTime  @default(now())
+  currentPeriodEnd   DateTime? // null for FREE plan; +30 days for paid plans
+  updatedAt DateTime @updatedAt
+}
+
+//Immutable Payment Ledger (Audit Trail)
+model Payment{
+  id String @id @default(uuid())
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  userId String
+  plan Plan @relation(fields:[planId],references:[id])
+  planId String
+  razorpayOrderId   String   @unique
+  razorpayPaymentId String?  @unique // Populated once captured
+  amountInPaise     Int
+  currency          String   @default("INR")
+  status            String   @default("CREATED") // CREATED, CAPTURED, FAILED
+  idempotencyKey    String   @unique @default(uuid())
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([userId])
+}
+
+//Inbound Webhook Deduplication (Prevents double-crediting!)
+model RazorpayWebhookEvent{
+  id String @id @default(uuid())
+  eventId String @unique
+  eventType String
+  createdAt DateTime @default(now())
 }

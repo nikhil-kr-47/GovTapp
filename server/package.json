@@ -30,7 +30,8 @@
     "express-rate-limit": "^8.7.3",
     "jsonwebtoken": "^9.0.3",
     "node-cron": "^4.6.0",
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "razorpay": "^2.9.8"
   },
   "devDependencies": {
     "@types/node": "^26.6.5",
