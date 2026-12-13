@@ -18,7 +18,7 @@ function Navbar() {
     }`;
 
   return (
-    <header className="sticky top-0 z-50 bg-white/80 backdrop-blur-xl border-b border-slate-200/70 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+    <header className="sticky top-0 z-50 bg-slate-50/85 backdrop-blur-xl border-b border-slate-200/90 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
       <nav className="max-w-6xl mx-auto px-6 h-16 flex justify-between items-center">
         {/* Brand / Logo */}
         <Link
@@ -63,7 +63,7 @@ function Navbar() {
               </Link>
               <Link
                 to="/signup"
-                className="ml-1 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold px-4 py-2 rounded-lg transition shadow-xs hover:-translate-y-px"
+                className="ml-1 bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-sm font-semibold px-4 py-2 rounded-lg transition shadow-[0_2px_8px_rgba(37,99,235,0.25)] hover:-translate-y-px"
               >
                 Get Started
               </Link>
