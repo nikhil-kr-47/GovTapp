@@ -1,71 +1,78 @@
-import { Link,useNavigate,useLocation } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 
-function Navbar(){
-    const navigate = useNavigate();
-    useLocation();
-    const token = localStorage.getItem("token");
+function Navbar() {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const token = localStorage.getItem("token");
 
-    const handleLogout = () => {
+  const handleLogout = () => {
     localStorage.removeItem("token");
     navigate("/login");
-    };
+  };
 
-    return (
-    <nav className="bg-slate-900 text-white px-8 py-4 flex justify-between items-center shadow-md border-b border-slate-800">
-      {/* Brand / Logo */}
-      <Link 
-        to={token ? "/dashboard" : "/"} 
-        className="text-xl font-bold tracking-wide flex items-center gap-2 hover:text-blue-400 transition"
-      >
-        <span>🏛️</span>
-        <span>GovTapp</span>
-      </Link>
-      {/* Nav Links */}
-      <div className="flex items-center gap-6">
-        {token ? (
-          <>
-            <Link to="/webhooks"
-            className="text-slate-300 hover:text-white text-sm font-medium transition"
-            >Webhooks</Link>
-            <Link 
-              to="/dashboard" 
-              className="text-slate-300 hover:text-white text-sm font-medium transition"
-            >
-              Dashboard
-            </Link>
-            <Link 
-              to="/categories" 
-              className="text-slate-300 hover:text-white text-sm font-medium transition"
-            >
-              Categories
-            </Link>
-            <button
-              onClick={handleLogout}
-              className="bg-red-500 hover:bg-red-600 text-white text-sm font-medium px-3.5 py-1.5 rounded-lg transition shadow-sm"
-            >
-              Log Out
-            </button>
-          </>
-        ) : (
-          <>
-            <Link 
-              to="/login" 
-              className="text-slate-300 hover:text-white text-sm font-medium transition"
-            >
-              Login
-            </Link>
-            <Link 
-              to="/signup" 
-              className="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-1.5 rounded-lg transition shadow-sm"
-            >
-              Sign Up
-            </Link>
-          </>
-        )}
-      </div>
-    </nav>
+  const navLinkClass = (path) =>
+    `px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all duration-150 ${
+      pathname === path
+        ? "bg-slate-900/5 text-slate-900 font-semibold"
+        : "text-slate-600 hover:text-slate-900 hover:bg-slate-900/[0.04]"
+    }`;
+
+  return (
+    <header className="sticky top-0 z-50 bg-white/80 backdrop-blur-xl border-b border-slate-200/70 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+      <nav className="max-w-6xl mx-auto px-6 h-16 flex justify-between items-center">
+        {/* Brand / Logo */}
+        <Link
+          to={token ? "/dashboard" : "/"}
+          className="flex items-center gap-2.5 group"
+        >
+          <img
+            src="/logo.jpg"
+            alt="GovTapp logo"
+            className="w-8 h-8 rounded-lg object-cover ring-1 ring-slate-200/90 shadow-xs transition-transform duration-200 group-hover:scale-105"
+          />
+          <span className="text-[17px] font-bold tracking-tight text-slate-900">
+            GovTapp
+          </span>
+        </Link>
+
+        {/* Nav Links */}
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          {token ? (
+            <>
+              <Link to="/dashboard" className={navLinkClass("/dashboard")}>
+                Dashboard
+              </Link>
+              <Link to="/categories" className={navLinkClass("/categories")}>
+                Categories
+              </Link>
+              <Link to="/webhooks" className={navLinkClass("/webhooks")}>
+                Webhooks
+              </Link>
+              <div className="h-4 w-px bg-slate-200 mx-1.5 hidden sm:block" />
+              <button
+                onClick={handleLogout}
+                className="ml-1 px-3.5 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:text-red-600 hover:bg-red-50 border border-slate-200/80 hover:border-red-200 transition cursor-pointer"
+              >
+                Log Out
+              </button>
+            </>
+          ) : (
+            <>
+              <Link to="/login" className={navLinkClass("/login")}>
+                Sign In
+              </Link>
+              <Link
+                to="/signup"
+                className="ml-1 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold px-4 py-2 rounded-lg transition shadow-xs hover:-translate-y-px"
+              >
+                Get Started
+              </Link>
+            </>
+          )}
+        </div>
+      </nav>
+    </header>
   );
 }
-
 
 export default Navbar;
