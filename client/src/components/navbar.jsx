@@ -23,16 +23,24 @@ function Navbar() {
         {/* Brand / Logo */}
         <Link
           to={token ? "/dashboard" : "/"}
-          className="flex items-center gap-2.5 group"
+          className="flex items-center gap-3 group"
         >
-          <img
-            src="/logo.jpg"
-            alt="GovTapp logo"
-            className="w-8 h-8 rounded-lg object-cover ring-1 ring-slate-200/90 shadow-xs transition-transform duration-200 group-hover:scale-105"
-          />
-          <span className="text-[17px] font-bold tracking-tight text-slate-900">
-            GovTapp
-          </span>
+          <div className="relative p-[2px] rounded-xl bg-gradient-to-br from-[#2563eb] via-indigo-400 to-slate-300 shadow-[0_4px_14px_rgba(37,99,235,0.22)] transition-transform duration-200 group-hover:scale-105">
+            <img
+              src="/logo.jpg"
+              alt="GovTapp logo"
+              className="w-8 h-8 rounded-[10px] object-cover bg-white block"
+            />
+            <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white" />
+          </div>
+          <div className="leading-none">
+            <span className="block text-[17px] font-bold tracking-tight text-slate-900">
+              GovTapp
+            </span>
+            <span className="block text-[10px] font-medium tracking-wide text-slate-500 mt-0.5">
+              Tender Intelligence
+            </span>
+          </div>
         </Link>
 
         {/* Nav Links */}

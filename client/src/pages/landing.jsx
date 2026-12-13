@@ -194,19 +194,19 @@ function Landing() {
                 </Link>
               </div>
 
-              {/* Clean Metrics */}
-              <div className="grid grid-cols-3 gap-6 pt-7 border-t border-slate-300/60 max-w-md">
-                <div>
-                  <span className="block text-xl font-bold text-slate-950">8:00 AM</span>
-                  <span className="text-xs text-slate-600">Daily IST sync</span>
+              {/* Clean Metrics Cards with Borders & Depth */}
+              <div className="grid grid-cols-3 gap-3 sm:gap-4 pt-6 border-t border-slate-300/60 max-w-lg">
+                <div className="bg-white/80 backdrop-blur-xs border border-slate-200/90 rounded-xl px-3.5 py-3 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
+                  <span className="block text-lg sm:text-xl font-bold text-slate-950">8:00 AM</span>
+                  <span className="text-[11px] text-slate-500 font-medium">Daily IST sync</span>
                 </div>
-                <div>
-                  <span className="block text-xl font-bold text-slate-950">6+ Sectors</span>
-                  <span className="text-xs text-slate-600">Auto-classified</span>
+                <div className="bg-white/80 backdrop-blur-xs border border-slate-200/90 rounded-xl px-3.5 py-3 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
+                  <span className="block text-lg sm:text-xl font-bold text-slate-950">6+ Sectors</span>
+                  <span className="text-[11px] text-slate-500 font-medium">Auto-classified</span>
                 </div>
-                <div>
-                  <span className="block text-xl font-bold text-[#2563eb]">768D</span>
-                  <span className="text-xs text-slate-600">Vector search</span>
+                <div className="bg-white/80 backdrop-blur-xs border border-blue-200/80 rounded-xl px-3.5 py-3 shadow-[0_2px_10px_rgba(37,99,235,0.08)]">
+                  <span className="block text-lg sm:text-xl font-bold text-[#2563eb]">768D</span>
+                  <span className="text-[11px] text-slate-500 font-medium">Vector search</span>
                 </div>
               </div>
             </div>
@@ -288,22 +288,22 @@ function Landing() {
             </div>
 
             <div className="lg:col-span-7">
-              <div className="bg-slate-50 border border-slate-200/90 rounded-2xl shadow-[0_8px_30px_rgba(15,23,42,0.06)] p-6 sm:p-7 transition-all hover:shadow-[0_14px_40px_rgba(15,23,42,0.1)]">
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-4 mb-5 border-b border-slate-200/80">
-                  <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              <div className="bg-gradient-to-b from-slate-100/90 to-slate-200/60 border border-slate-300/70 rounded-2xl shadow-[0_14px_40px_rgba(15,23,42,0.08)] p-5 sm:p-6 transition-all hover:shadow-[0_20px_50px_rgba(15,23,42,0.12)]">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3.5 mb-4 border-b border-slate-300/60">
+                  <span className="text-xs font-semibold text-slate-600 uppercase tracking-wider">
                     Active Tender Sample
                   </span>
-                  <span className="bg-emerald-100/80 text-emerald-800 border border-emerald-200 text-xs font-semibold px-2.5 py-0.5 rounded-full">
+                  <span className="bg-emerald-100 text-emerald-800 border border-emerald-300/70 text-xs font-semibold px-2.5 py-0.5 rounded-full shadow-2xs">
                     Verified: eprocure.gov.in
                   </span>
                 </div>
 
-                <div className="bg-white border border-slate-200/90 rounded-xl p-5 shadow-xs">
+                <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-[0_4px_16px_rgba(15,23,42,0.05)] ring-1 ring-inset ring-slate-100">
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                    <span className="bg-slate-100 text-slate-700 font-mono text-xs px-2.5 py-1 rounded">
+                    <span className="bg-slate-100 border border-slate-200/80 text-slate-700 font-mono text-xs px-2.5 py-1 rounded">
                       30003/DTK/19TF/ENQ-36
                     </span>
-                    <span className="bg-blue-50 text-[#2563eb] text-xs font-semibold px-2.5 py-0.5 rounded-full border border-blue-200/70">
+                    <span className="bg-blue-50 text-[#2563eb] text-xs font-semibold px-2.5 py-0.5 rounded-full border border-blue-200">
                       Defense &amp; Aerospace
                     </span>
                   </div>
@@ -315,7 +315,7 @@ function Landing() {
                     Border Roads Organisation · HQ CE (P) Dantak
                   </p>
 
-                  <div className="bg-gradient-to-r from-blue-50/80 to-indigo-50/60 border border-blue-200/70 rounded-xl p-4 mb-4">
+                  <div className="bg-gradient-to-r from-blue-50/90 via-indigo-50/50 to-slate-50 border border-blue-200/80 border-l-4 border-l-[#2563eb] rounded-xl p-4 mb-4 shadow-2xs">
                     <div className="text-[11px] font-bold uppercase tracking-wider text-[#1d4ed8] mb-2">
                       AI Summary Stream
                     </div>
@@ -368,16 +368,16 @@ function Landing() {
             {SECTORS.map((sec) => (
               <div
                 key={sec.name}
-                className="group rounded-2xl overflow-hidden bg-white border border-slate-200/90 shadow-[0_4px_16px_rgba(15,23,42,0.06)] hover:shadow-[0_14px_34px_rgba(15,23,42,0.12)] hover:-translate-y-1 transition-all duration-300 flex flex-col"
+                className="group rounded-2xl overflow-hidden bg-gradient-to-b from-white to-slate-50/90 border border-slate-300/70 hover:border-blue-300 shadow-[0_6px_20px_rgba(15,23,42,0.07)] hover:shadow-[0_18px_40px_rgba(15,23,42,0.13)] hover:-translate-y-1 transition-all duration-300 flex flex-col"
               >
-                <div className="relative h-44 overflow-hidden bg-slate-200">
+                <div className="relative h-44 overflow-hidden bg-slate-200 border-b border-slate-200/80">
                   <img
                     src={sec.image}
                     alt={sec.name}
                     loading="lazy"
                     className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
-                  <span className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/90 backdrop-blur-xs text-slate-800 shadow-xs">
+                  <span className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/95 backdrop-blur-xs text-slate-800 border border-slate-200/80 shadow-sm">
                     {sec.tag}
                   </span>
                 </div>
@@ -464,7 +464,7 @@ function Landing() {
 
       {/* Final Call to Action — Rich Cobalt-Navy Gradient Card */}
       <section className="max-w-5xl mx-auto w-full px-6 py-20 reveal-section">
-        <div className="bg-gradient-to-r from-[#1e3a8a] via-[#1d4ed8] to-[#2563eb] rounded-2xl p-8 sm:p-12 shadow-[0_20px_45px_rgba(37,99,235,0.22)] text-white flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div className="bg-gradient-to-r from-[#1e3a8a] via-[#1d4ed8] to-[#2563eb] rounded-2xl p-8 sm:p-12 border border-blue-400/30 ring-1 ring-inset ring-white/15 shadow-[0_24px_55px_rgba(37,99,235,0.28)] text-white flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div>
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight mb-2">
               Start Monitoring Government Tenders Today
@@ -475,45 +475,124 @@ function Landing() {
           </div>
           <Link
             to={token ? "/dashboard" : "/signup"}
-            className="px-7 py-3.5 bg-white hover:bg-blue-50 text-[#1e3a8a] text-sm font-bold rounded-xl shadow-md transition hover:-translate-y-0.5 text-center shrink-0"
+            className="px-7 py-3.5 bg-white hover:bg-blue-50 text-[#1e3a8a] text-sm font-bold rounded-xl shadow-lg transition hover:-translate-y-0.5 text-center shrink-0"
           >
             {token ? "Go to Dashboard →" : "Create Free Account →"}
           </Link>
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="bg-slate-100 border-t border-slate-200 text-slate-500 py-10 text-xs mt-auto">
-        <div className="max-w-6xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5 text-slate-900 font-bold text-sm">
-            <img
-              src="/logo.jpg"
-              alt="GovTapp"
-              className="w-6 h-6 rounded-md object-cover ring-1 ring-slate-300"
-            />
-            <span>GovTapp</span>
+      {/* Enterprise Multi-Column Footer */}
+      <footer className="bg-[#0b1222] text-slate-300 border-t border-slate-800/90 mt-auto">
+        <div className="max-w-6xl mx-auto px-6 py-14">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10 pb-10 border-b border-slate-800">
+            {/* Brand Column */}
+            <div className="lg:col-span-4">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="p-[2px] rounded-xl bg-gradient-to-br from-blue-500 to-indigo-400 shadow-md">
+                  <img
+                    src="/logo.jpg"
+                    alt="GovTapp"
+                    className="w-8 h-8 rounded-[10px] object-cover bg-white block"
+                  />
+                </div>
+                <div>
+                  <span className="block text-base font-bold text-white tracking-tight">
+                    GovTapp
+                  </span>
+                  <span className="block text-[10px] text-slate-400">
+                    Tender Intelligence Platform
+                  </span>
+                </div>
+              </div>
+              <p className="text-xs text-slate-400 leading-relaxed max-w-xs mb-4">
+                Automated procurement discovery, semantic vector search, and real-time webhook
+                notifications for Indian contractors and MSMEs.
+              </p>
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900 border border-slate-800 text-[11px] text-slate-300">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                <span>Daily Automated Sync · 8:00 AM IST</span>
+              </div>
+            </div>
+
+            {/* Platform Links */}
+            <div className="lg:col-span-3">
+              <h4 className="text-xs font-semibold uppercase tracking-wider text-white mb-4">
+                Platform
+              </h4>
+              <ul className="space-y-2.5 text-xs text-slate-400">
+                <li>
+                  <Link to={token ? "/dashboard" : "/signup"} className="hover:text-white transition">
+                    Live Tender Feed
+                  </Link>
+                </li>
+                <li>
+                  <Link to={token ? "/categories" : "/signup"} className="hover:text-white transition">
+                    Industry Sectors
+                  </Link>
+                </li>
+                <li>
+                  <Link to={token ? "/webhooks" : "/signup"} className="hover:text-white transition">
+                    Developer Webhooks
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/signup" className="hover:text-white transition">
+                    Create Free Account
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            {/* Sectors */}
+            <div className="lg:col-span-3">
+              <h4 className="text-xs font-semibold uppercase tracking-wider text-white mb-4">
+                Monitored Sectors
+              </h4>
+              <ul className="space-y-2.5 text-xs text-slate-400">
+                <li>Defense &amp; Aerospace</li>
+                <li>Railways &amp; Transport</li>
+                <li>Electrical &amp; Electronics</li>
+                <li>Healthcare &amp; Civil Works</li>
+              </ul>
+            </div>
+
+            {/* Source & Security */}
+            <div className="lg:col-span-2">
+              <h4 className="text-xs font-semibold uppercase tracking-wider text-white mb-4">
+                Source &amp; Trust
+              </h4>
+              <ul className="space-y-2.5 text-xs text-slate-400">
+                <li>
+                  <a
+                    href="https://eprocure.gov.in"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-white transition inline-flex items-center gap-1"
+                  >
+                    <span>eprocure.gov.in</span>
+                    <span>↗</span>
+                  </a>
+                </li>
+                <li>HMAC-SHA256 Webhooks</li>
+                <li>768D Vector Indexing</li>
+              </ul>
+            </div>
           </div>
 
-          <p className="text-center sm:text-left text-slate-500">
-            Public procurement data indexed from{" "}
-            <a
-              href="https://eprocure.gov.in"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-slate-700 font-medium hover:underline"
-            >
-              eprocure.gov.in
-            </a>
-            . Independent platform, not an official government portal.
-          </p>
-
-          <div className="flex items-center gap-5 font-medium">
-            <Link to="/login" className="hover:text-slate-900 transition">
-              Sign In
-            </Link>
-            <Link to="/signup" className="hover:text-slate-900 transition">
-              Sign Up
-            </Link>
+          {/* Bottom Bar */}
+          <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+            <p>
+              © {new Date().getFullYear()} GovTapp. Independent procurement platform — not an official government portal.
+            </p>
+            <div className="flex items-center gap-5 text-slate-400">
+              <Link to="/login" className="hover:text-white transition">
+                Sign In
+              </Link>
+              <Link to="/signup" className="hover:text-white transition">
+                Sign Up
+              </Link>
+            </div>
           </div>
         </div>
       </footer>
