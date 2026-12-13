@@ -397,16 +397,17 @@ function Landing() {
         </div>
       </section>
 
-      {/* Workflow + Developer Webhooks Section — Deep Slate Contrast Band */}
-      <section className="relative overflow-hidden bg-[#0f172a] text-white py-20 reveal-section">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-blue-600/15 rounded-full blur-3xl pointer-events-none" />
+      {/* Workflow + Developer Webhooks Section — Soft Layered Light Shade + Framed Code Card */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#f8fafc] via-[#eef3fb] to-[#e4ebf5] border-b border-slate-200/90 py-20 reveal-section">
+        <div className="absolute -top-24 right-10 w-96 h-96 bg-blue-400/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-24 left-10 w-80 h-80 bg-indigo-400/10 rounded-full blur-3xl pointer-events-none" />
         <div className="relative max-w-6xl mx-auto px-6">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             <div className="lg:col-span-6">
-              <p className="text-xs font-bold uppercase tracking-widest text-blue-400 mb-2">
+              <p className="text-xs font-bold uppercase tracking-widest text-[#2563eb] mb-2">
                 How It Works
               </p>
-              <h2 className="text-3xl font-bold tracking-tight mb-8">
+              <h2 className="text-3xl font-bold text-slate-950 tracking-tight mb-8">
                 From Portal Scrape to Your Team in Seconds
               </h2>
 
@@ -414,16 +415,16 @@ function Landing() {
                 {STEPS.map((s) => (
                   <div
                     key={s.step}
-                    className="flex gap-4 p-4 rounded-xl bg-white/[0.05] border border-white/10 hover:bg-white/[0.08] transition"
+                    className="flex gap-4 p-4 rounded-2xl bg-white/90 backdrop-blur-xs border border-slate-200/90 hover:border-blue-300/80 shadow-[0_4px_18px_rgba(15,23,42,0.05)] hover:shadow-[0_10px_28px_rgba(15,23,42,0.09)] transition-all duration-200"
                   >
-                    <span className="font-mono text-xs font-bold text-blue-300 bg-blue-500/15 border border-blue-400/30 rounded-lg h-9 w-9 flex items-center justify-center shrink-0">
+                    <span className="font-mono text-xs font-bold text-[#2563eb] bg-blue-50 border border-blue-200/80 rounded-xl h-9 w-9 flex items-center justify-center shrink-0 shadow-2xs">
                       {s.step}
                     </span>
                     <div>
-                      <h3 className="text-sm font-bold text-white mb-1">
+                      <h3 className="text-sm font-bold text-slate-900 mb-1">
                         {s.title}
                       </h3>
-                      <p className="text-xs text-slate-300 leading-relaxed">
+                      <p className="text-xs text-slate-600 leading-relaxed">
                         {s.desc}
                       </p>
                     </div>
@@ -433,15 +434,17 @@ function Landing() {
             </div>
 
             <div className="lg:col-span-6">
-              <div className="rounded-2xl overflow-hidden bg-[#090f1f] border border-white/15 shadow-2xl">
-                <img
-                  src={WORKFLOW_IMAGE}
-                  alt="Enterprise engineering workspace"
-                  loading="lazy"
-                  className="w-full h-48 object-cover"
-                />
-                <div className="p-6 border-t border-white/10">
-                  <div className="flex items-center justify-between text-xs text-slate-400 mb-3">
+              <div className="rounded-2xl bg-white border border-slate-200/90 p-3 shadow-[0_18px_45px_rgba(15,23,42,0.1)] ring-1 ring-inset ring-white">
+                <div className="rounded-xl overflow-hidden mb-3 border border-slate-200/80">
+                  <img
+                    src={WORKFLOW_IMAGE}
+                    alt="Enterprise engineering workspace"
+                    loading="lazy"
+                    className="w-full h-48 object-cover"
+                  />
+                </div>
+                <div className="rounded-xl bg-slate-900 p-5 border border-slate-800">
+                  <div className="flex items-center justify-between text-xs text-slate-400 mb-3 pb-2.5 border-b border-slate-800">
                     <span className="font-mono text-blue-300">POST /your-webhook-endpoint</span>
                     <span className="text-emerald-400 font-medium">HMAC-SHA256 Signed</span>
                   </div>

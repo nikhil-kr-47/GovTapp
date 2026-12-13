@@ -2,7 +2,6 @@ import api from "../api.js";
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 
-// Helper to format deadline and calculate remaining time
 function formatDeadline(deadlineStr) {
   if (!deadlineStr) {
     return {
@@ -42,7 +41,7 @@ function formatDeadline(deadlineStr) {
   if (diffHours <= 24) {
     return {
       text: `${dateFormatted} at ${timeFormatted}`,
-      badge: "🔥 Closes Today",
+      badge: "Closes Today",
       urgency: "urgent",
       isExpired: false,
     };
@@ -51,7 +50,7 @@ function formatDeadline(deadlineStr) {
   if (diffDays === 1) {
     return {
       text: `${dateFormatted} at ${timeFormatted}`,
-      badge: "⚡ Closes Tomorrow",
+      badge: "Closes Tomorrow",
       urgency: "urgent",
       isExpired: false,
     };
@@ -59,7 +58,7 @@ function formatDeadline(deadlineStr) {
 
   return {
     text: `${dateFormatted}`,
-    badge: `⏳ ${diffDays} days left`,
+    badge: `${diffDays} days left`,
     urgency: "normal",
     isExpired: false,
   };
@@ -69,15 +68,14 @@ function Dashboard() {
   const [tenders, setTenders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const [searchResults, setSearchResults] = useState(null); // null = default feed, array = semantic search results
+  const [searchResults, setSearchResults] = useState(null);
   const [isSearching, setIsSearching] = useState(false);
-  const [activeTab, setActiveTab] = useState("all"); // "all" | "saved"
+  const [activeTab, setActiveTab] = useState("all");
   const [savedIds, setSavedIds] = useState(new Set());
   const [summarizingId, setSummarizingId] = useState(null);
   const [expandedSummaries, setExpandedSummaries] = useState({});
 
   useEffect(() => {
-    // 1. Fetch matching active tenders
     api
       .get("/tenders/matching")
       .then((res) => {
@@ -93,7 +91,6 @@ function Dashboard() {
       })
       .finally(() => setLoading(false));
 
-    // 2. Fetch user's saved tender IDs for instant bookmark state
     api
       .get("/tenders/saved/ids")
       .then((res) => {
@@ -104,7 +101,6 @@ function Dashboard() {
       });
   }, []);
 
-  // Semantic Vector Search: debounced 350ms to query Neon DB via pgvector
   useEffect(() => {
     const query = search.trim();
     if (!query) {
@@ -128,11 +124,9 @@ function Dashboard() {
     return () => clearTimeout(timer);
   }, [search]);
 
-  // Handle bookmarking/saving tender with optimistic UI update
   const handleToggleSave = async (tenderId) => {
     const isCurrentlySaved = savedIds.has(tenderId);
 
-    // Optimistic UI state
     setSavedIds((prev) => {
       const next = new Set(prev);
       if (isCurrentlySaved) next.delete(tenderId);
@@ -144,22 +138,20 @@ function Dashboard() {
       await api.post(`/tenders/${tenderId}/save`);
     } catch (err) {
       console.error("Failed saving tender:", err);
-      // Rollback on network failure
       setSavedIds((prev) => {
         const next = new Set(prev);
         if (isCurrentlySaved) next.add(tenderId);
         else next.delete(tenderId);
         return next;
       });
+      alert("Could not update saved tender status.");
     }
   };
 
-  // Handle generating or toggling real-time AI summary stream
   const handleSummarize = async (tenderId) => {
-    const tender = tenders.find((t) => t.id === tenderId);
-    
-    // If summary is already cached in state, toggle visibility without network call
-    if (tender?.summary) {
+    const targetTender = tenders.find((t) => t.id === tenderId);
+
+    if (targetTender?.summary && summarizingId !== tenderId) {
       setExpandedSummaries((prev) => ({
         ...prev,
         [tenderId]: !prev[tenderId],
@@ -167,39 +159,26 @@ function Dashboard() {
       return;
     }
 
-    // Call backend API to stream summary
+    setSummarizingId(tenderId);
+    setExpandedSummaries((prev) => ({ ...prev, [tenderId]: true }));
+
     try {
-      setSummarizingId(tenderId);
-
-      // 1. Immediately expand the card so user sees words streaming live
-      setExpandedSummaries((prev) => ({
-        ...prev,
-        [tenderId]: true,
-      }));
-
-      // Initialize empty summary in state so the card box renders immediately
-      setTenders((prev) =>
-        prev.map((t) => (t.id === tenderId ? { ...t, summary: "" } : t))
-      );
-
-      const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:8000/api";
       const token = localStorage.getItem("token");
+      const baseURL = api.defaults.baseURL || "http://localhost:8000/api";
 
-      // 2. Call the streaming endpoint using native fetch
-      const res = await fetch(`${apiUrl}/tenders/${tenderId}/summarize`, {
+      const response = await fetch(`${baseURL}/tenders/${tenderId}/summarize`, {
         method: "POST",
         headers: {
+          Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
       });
 
-      if (!res.ok) {
-        throw new Error(`Server returned status ${res.status}`);
+      if (!response.ok) {
+        throw new Error(`Server returned ${response.status}`);
       }
 
-      // 3. Attach stream reader & decoder
-      const reader = res.body.getReader();
+      const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let accumulated = "";
 
@@ -207,26 +186,24 @@ function Dashboard() {
         const { done, value } = await reader.read();
         if (done) break;
 
-        const rawChunk = decoder.decode(value, { stream: true });
-        // Split by the SSE message delimiter "\n\n"
-        const lines = rawChunk.split("\n\n");
+        const chunkStr = decoder.decode(value, { stream: true });
+        const lines = chunkStr.split("\n");
 
         for (const line of lines) {
           if (line.startsWith("data: ")) {
-            const jsonStr = line.replace("data: ", "").trim();
-            if (!jsonStr) continue;
+            const rawJson = line.slice(6).trim();
+            if (!rawJson) continue;
 
             try {
-              const parsed = JSON.parse(jsonStr);
+              const parsed = JSON.parse(rawJson);
 
-              // Check for official completion signal
               if (parsed.text === "[DONE]") {
+                setSummarizingId(null);
                 break;
               }
 
               if (parsed.text) {
                 accumulated += parsed.text;
-                // Live update React state as each token arrives!
                 setTenders((prev) =>
                   prev.map((t) =>
                     t.id === tenderId ? { ...t, summary: accumulated } : t
@@ -247,10 +224,8 @@ function Dashboard() {
     }
   };
 
-  // Filter active tenders: show semantic search results if searching, otherwise personalized feed
   const filteredTenders = search.trim() && searchResults !== null ? searchResults : tenders;
 
-  // Apply tab filter: "all" vs "saved"
   const displayedTenders = filteredTenders.filter((t) => {
     if (activeTab === "saved") {
       return savedIds.has(t.id);
@@ -260,277 +235,311 @@ function Dashboard() {
 
   if (loading) {
     return (
-      <div className="max-w-6xl mx-auto px-6 py-20 text-center">
-        <div className="inline-block animate-spin text-3xl mb-3">⚙️</div>
-        <p className="text-slate-500 font-medium text-sm">
-          Fetching your personalized tenders...
-        </p>
+      <div className="min-h-[calc(100vh-4rem)] bg-[#f4f7fb] flex items-center justify-center px-6">
+        <div className="text-center">
+          <div className="w-8 h-8 border-2 border-[#2563eb] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+          <p className="text-slate-500 font-medium text-sm">
+            Fetching your personalized tenders...
+          </p>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="max-w-6xl mx-auto px-6 py-8">
-      {/* Header, Tab Switcher & Search Bar */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8 pb-6 border-b border-slate-200">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-              Tender Feed
-            </h1>
-            <span className="bg-blue-100 text-blue-700 text-xs font-semibold px-2.5 py-0.5 rounded-full">
-              {filteredTenders.length} Active
-            </span>
+    <div className="min-h-[calc(100vh-4rem)] bg-[#f4f7fb] py-8 px-6">
+      <div className="max-w-6xl mx-auto">
+        {/* Header, Tab Switcher & Search Bar */}
+        <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-[0_4px_20px_rgba(15,23,42,0.05)] mb-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-5">
+            <div>
+              <div className="flex items-center gap-2.5 mb-1">
+                <h1 className="text-2xl font-bold text-slate-950 tracking-tight">
+                  Tender Feed
+                </h1>
+                <span className="bg-blue-50 border border-blue-200/80 text-[#1d4ed8] text-xs font-semibold px-2.5 py-0.5 rounded-full">
+                  {filteredTenders.length} Active
+                </span>
+              </div>
+              <p className="text-slate-500 text-xs mb-4">
+                Live tenders scraped from eprocure.gov.in matching your selected industries.
+              </p>
+
+              {/* Tab Switcher */}
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setActiveTab("all")}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                    activeTab === "all"
+                      ? "bg-slate-900 text-white shadow-xs"
+                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                  }`}
+                >
+                  All Tenders ({filteredTenders.length})
+                </button>
+                <button
+                  onClick={() => setActiveTab("saved")}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer ${
+                    activeTab === "saved"
+                      ? "bg-amber-500 text-white shadow-xs"
+                      : "bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200"
+                  }`}
+                >
+                  <svg className="w-3.5 h-3.5" fill={activeTab === "saved" ? "currentColor" : "none"} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
+                  </svg>
+                  <span>Saved Watchlist ({savedIds.size})</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Semantic Search Input */}
+            <div className="relative w-full md:w-96">
+              <input
+                type="text"
+                placeholder="AI Search (e.g. solar energy, hospital beds)..."
+                value={search}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setSearch(val);
+                  if (!val.trim()) {
+                    setSearchResults(null);
+                    setIsSearching(false);
+                  } else {
+                    setIsSearching(true);
+                  }
+                }}
+                className="w-full pl-10 pr-9 py-2.5 bg-slate-50/80 border border-slate-300/90 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2563eb] focus:border-[#2563eb] focus:bg-white shadow-2xs transition"
+              />
+              <span className="absolute left-3.5 top-3 text-slate-400">
+                {isSearching ? (
+                  <span className="block w-4 h-4 border-2 border-[#2563eb] border-t-transparent rounded-full animate-spin" />
+                ) : (
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 100-15 7.5 7.5 0 000 15z" />
+                  </svg>
+                )}
+              </span>
+              {search && (
+                <button
+                  onClick={() => {
+                    setSearch("");
+                    setSearchResults(null);
+                    setIsSearching(false);
+                  }}
+                  className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 text-xs font-semibold p-0.5 cursor-pointer"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
           </div>
-          <p className="text-slate-500 text-xs mb-3">
-            Live tenders scraped from eprocure.gov.in matching your selected industries.
-          </p>
+        </div>
 
-          {/* Tab Switcher: All Tenders vs Saved Watchlist */}
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setActiveTab("all")}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                activeTab === "all"
-                  ? "bg-slate-900 text-white shadow-xs"
-                  : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-              }`}
-            >
-              All Tenders ({filteredTenders.length})
-            </button>
-            <button
-              onClick={() => setActiveTab("saved")}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer ${
-                activeTab === "saved"
-                  ? "bg-amber-500 text-white shadow-xs"
-                  : "bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200"
-              }`}
-            >
-              <span>⭐</span>
-              <span>Saved Watchlist ({savedIds.size})</span>
-            </button>
+        {/* Empty State */}
+        {displayedTenders.length === 0 ? (
+          <div className="bg-white border border-slate-200/90 rounded-2xl p-12 text-center max-w-lg mx-auto shadow-[0_6px_24px_rgba(15,23,42,0.05)]">
+            <div className="w-12 h-12 rounded-xl bg-slate-100 border border-slate-200 text-slate-500 flex items-center justify-center mx-auto mb-4">
+              {activeTab === "saved" ? (
+                <svg className="w-6 h-6 text-amber-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
+                </svg>
+              ) : (
+                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
+                </svg>
+              )}
+            </div>
+            <h3 className="text-base font-bold text-slate-900 mb-1">
+              {activeTab === "saved"
+                ? "No saved tenders yet"
+                : search
+                ? "No tenders found"
+                : "No matching tenders yet"}
+            </h3>
+            <p className="text-slate-500 text-xs mb-6 leading-relaxed">
+              {activeTab === "saved"
+                ? "Click the 'Save' button on any tender card to bookmark it to your watchlist for quick access."
+                : search
+                ? `No tenders match "${search}". Try searching a different concept or keyword.`
+                : "We haven't found tenders for your currently selected categories yet."}
+            </p>
+            {activeTab === "saved" ? (
+              <button
+                onClick={() => setActiveTab("all")}
+                className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg transition cursor-pointer"
+              >
+                Browse All Tenders
+              </button>
+            ) : search ? (
+              <button
+                onClick={() => {
+                  setSearch("");
+                  setSearchResults(null);
+                  setIsSearching(false);
+                }}
+                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg transition cursor-pointer"
+              >
+                Clear Search
+              </button>
+            ) : (
+              <Link
+                to="/categories"
+                className="px-4 py-2 bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-semibold rounded-lg transition inline-block"
+              >
+                Adjust Categories
+              </Link>
+            )}
           </div>
-        </div>
+        ) : (
+          /* Tenders Grid */
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {displayedTenders.map((t) => (
+              <div
+                key={t.id}
+                className="bg-white border border-slate-200/90 hover:border-blue-200 rounded-2xl p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)] hover:shadow-[0_12px_30px_rgba(15,23,42,0.08)] transition-all duration-200 flex flex-col justify-between"
+              >
+                <div>
+                  {/* Reference Number & Category Tag & Save Bookmark */}
+                  <div className="flex items-center justify-between gap-2 mb-3 flex-wrap">
+                    <span className="bg-slate-100 border border-slate-200/80 text-slate-700 font-mono text-xs px-2.5 py-1 rounded-md font-medium">
+                      {t.referenceNo}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      {t.category?.name && (
+                        <span className="bg-blue-50 text-[#1d4ed8] text-[11px] font-semibold px-2.5 py-0.5 rounded-full border border-blue-200/80">
+                          {t.category.name}
+                        </span>
+                      )}
+                      <button
+                        onClick={() => handleToggleSave(t.id)}
+                        title={savedIds.has(t.id) ? "Remove from Saved" : "Save Tender"}
+                        className={`text-xs px-2.5 py-0.5 rounded-full border transition flex items-center gap-1 cursor-pointer ${
+                          savedIds.has(t.id)
+                            ? "bg-amber-50 text-amber-700 border-amber-300 font-semibold"
+                            : "bg-slate-50 text-slate-500 border-slate-200 hover:text-slate-800 hover:border-slate-300"
+                        }`}
+                      >
+                        <span>{savedIds.has(t.id) ? "★" : "☆"}</span>
+                        <span>{savedIds.has(t.id) ? "Saved" : "Save"}</span>
+                      </button>
+                    </div>
+                  </div>
 
-        {/* Search Input */}
-        <div className="relative w-full md:w-80">
-          <input
-            type="text"
-            placeholder="AI Search (e.g. solar energy, hospital beds)..."
-            value={search}
-            onChange={(e) => {
-              const val = e.target.value;
-              setSearch(val);
-              if (!val.trim()) {
-                setSearchResults(null);
-                setIsSearching(false);
-              } else {
-                setIsSearching(true);
-              }
-            }}
-            className="w-full pl-9 pr-8 py-2 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm transition"
-          />
-          <span className="absolute left-3 top-2.5 text-slate-400 text-sm">
-            {isSearching ? <span className="animate-spin inline-block">⚙️</span> : "🔍"}
-          </span>
-          {search && (
-            <button
-              onClick={() => {
-                setSearch("");
-                setSearchResults(null);
-                setIsSearching(false);
-              }}
-              className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600 text-xs"
-            >
-              ✕
-            </button>
-          )}
-        </div>
-      </div>
+                  {/* Tender Title */}
+                  <h2 className="text-sm font-bold text-slate-900 leading-snug mb-2">
+                    {t.title}
+                  </h2>
 
-      {/* Empty State */}
-      {displayedTenders.length === 0 ? (
-        <div className="bg-white border border-slate-200 rounded-2xl p-12 text-center max-w-lg mx-auto shadow-sm">
-          <div className="text-4xl mb-3">{activeTab === "saved" ? "⭐" : "📭"}</div>
-          <h3 className="text-base font-semibold text-slate-800 mb-1">
-            {activeTab === "saved"
-              ? "No saved tenders yet"
-              : search
-              ? "No tenders found"
-              : "No matching tenders yet"}
-          </h3>
-          <p className="text-slate-500 text-xs mb-6">
-            {activeTab === "saved"
-              ? "Click the '☆ Save' button on any tender card to bookmark it to your watchlist for quick access."
-              : search
-              ? `No tenders match "${search}". Try searching a different keyword.`
-              : "We haven't found tenders for your currently selected categories yet."}
-          </p>
-          {activeTab === "saved" ? (
-            <button
-              onClick={() => setActiveTab("all")}
-              className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg transition"
-            >
-              Browse All Tenders
-            </button>
-          ) : search ? (
-            <button
-              onClick={() => setSearch("")}
-              className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg transition"
-            >
-              Clear Search
-            </button>
-          ) : (
-            <Link
-              to="/categories"
-              className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg transition inline-block"
-            >
-              Adjust Categories
-            </Link>
-          )}
-        </div>
-      ) : (
-        /* Tenders Grid */
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {displayedTenders.map((t) => (
-            <div
-              key={t.id}
-              className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm hover:shadow-md hover:border-slate-300 transition flex flex-col justify-between"
-            >
-              <div>
-                {/* Reference Number & Category Tag & Save Bookmark */}
-                <div className="flex items-center justify-between gap-2 mb-3">
-                  <span className="bg-slate-100 text-slate-700 font-mono text-xs px-2.5 py-1 rounded font-medium">
-                    {t.referenceNo}
-                  </span>
-                  <div className="flex items-center gap-2">
-                    {t.category?.name && (
-                      <span className="bg-blue-50 text-blue-700 text-[11px] font-medium px-2.5 py-0.5 rounded-full border border-blue-200">
-                        {t.category.name}
-                      </span>
-                    )}
+                  {/* Department */}
+                  <p className="text-slate-500 text-xs mb-3.5 flex items-center gap-1.5 line-clamp-2">
+                    <svg className="w-3.5 h-3.5 shrink-0 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11m16-11v11M8 14v3m4-3v3m4-3v3" />
+                    </svg>
+                    <span>{t.department}</span>
+                  </p>
+
+                  {/* AI Summary Section */}
+                  <div className="mb-3.5">
                     <button
-                      onClick={() => handleToggleSave(t.id)}
-                      title={savedIds.has(t.id) ? "Remove from Saved" : "Save Tender"}
-                      className={`text-xs px-2.5 py-0.5 rounded-full border transition flex items-center gap-1 cursor-pointer ${
-                        savedIds.has(t.id)
-                          ? "bg-amber-50 text-amber-700 border-amber-300 font-semibold"
-                          : "bg-slate-50 text-slate-400 border-slate-200 hover:text-slate-700 hover:border-slate-300"
-                      }`}
+                      onClick={() => handleSummarize(t.id)}
+                      disabled={summarizingId === t.id}
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-blue-50/80 text-[#1d4ed8] hover:bg-blue-100/80 border border-blue-200/80 transition disabled:opacity-60 cursor-pointer"
                     >
-                      <span>{savedIds.has(t.id) ? "★" : "☆"}</span>
-                      <span>{savedIds.has(t.id) ? "Saved" : "Save"}</span>
+                      {summarizingId === t.id ? (
+                        <>
+                          <span className="w-3 h-3 border-2 border-[#2563eb] border-t-transparent rounded-full animate-spin" />
+                          <span>Analyzing tender...</span>
+                        </>
+                      ) : (
+                        <>
+                          <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                          </svg>
+                          <span>
+                            {t.summary
+                              ? expandedSummaries[t.id]
+                                ? "Hide Summary"
+                                : "View AI Summary"
+                              : "Summarize with AI"}
+                          </span>
+                        </>
+                      )}
                     </button>
+
+                    {/* Summary Box */}
+                    {expandedSummaries[t.id] && (t.summary || summarizingId === t.id) && (
+                      <div className="mt-2.5 p-3.5 bg-gradient-to-r from-blue-50/80 via-indigo-50/40 to-slate-50 border border-blue-200/70 border-l-4 border-l-[#2563eb] rounded-xl text-xs">
+                        <div className="flex items-center justify-between mb-2 pb-1.5 border-b border-blue-200/50">
+                          <span className="font-bold text-[#1e3a8a] text-[11px] uppercase tracking-wider">
+                            AI Intelligence Breakdown
+                          </span>
+                          <span className="text-[10px] text-[#1d4ed8] bg-white/90 border border-blue-200/70 px-1.5 py-0.5 rounded font-semibold flex items-center gap-1">
+                            {summarizingId === t.id && (
+                              <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#2563eb] animate-ping" />
+                            )}
+                            <span>Gemini 3.5</span>
+                          </span>
+                        </div>
+                        <div className="whitespace-pre-line leading-relaxed text-slate-700 font-normal">
+                          {t.summary || "Connecting to AI stream..."}
+                          {summarizingId === t.id && (
+                            <span className="inline-block w-1.5 h-3 ml-0.5 bg-[#2563eb] animate-pulse align-middle" />
+                          )}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
 
-                {/* Tender Title */}
-                <h2 className="text-sm font-semibold text-slate-900 leading-snug mb-2 hover:text-blue-600 transition">
-                  {t.title}
-                </h2>
-
-                {/* Department */}
-                <p className="text-slate-500 text-xs mb-3 flex items-start gap-1.5 line-clamp-2">
-                  <span className="shrink-0">🏛️</span>
-                  <span>{t.department}</span>
-                </p>
-
-                {/* AI Summary Section */}
-                <div className="mb-3">
-                  <button
-                    onClick={() => handleSummarize(t.id)}
-                    disabled={summarizingId === t.id}
-                    className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-md bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 transition disabled:opacity-60 cursor-pointer"
-                  >
-                    {summarizingId === t.id ? (
-                      <>
-                        <span className="animate-spin text-xs">⚙️</span>
-                        <span>Analyzing tender...</span>
-                      </>
-                    ) : t.summary ? (
-                      <>
-                        <span>✨</span>
-                        <span>{expandedSummaries[t.id] ? "Hide Summary" : "View AI Summary"}</span>
-                      </>
-                    ) : (
-                      <>
-                        <span>✨</span>
-                        <span>Summarize with AI</span>
-                      </>
-                    )}
-                  </button>
-
-                  {/* Summary Box */}
-                  {expandedSummaries[t.id] && (t.summary || summarizingId === t.id) && (
-                    <div className="mt-2.5 p-3.5 bg-gradient-to-br from-indigo-50/70 via-blue-50/50 to-slate-50 border border-indigo-100 rounded-lg text-xs">
-                      <div className="flex items-center justify-between mb-2 pb-1.5 border-b border-indigo-100/60">
-                        <span className="font-semibold text-indigo-900 flex items-center gap-1 text-[11px]">
-                          <span>🤖</span>
-                          <span>AI Intelligence Breakdown</span>
+                {/* Card Footer: Deadline & Direct Portal Link */}
+                <div className="pt-3.5 border-t border-slate-100 flex items-center justify-between text-xs gap-2">
+                  {(() => {
+                    const dInfo = formatDeadline(t.deadline);
+                    return (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-slate-500 flex items-center gap-1.5">
+                          <svg className="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                          </svg>
+                          <span>
+                            Deadline:{" "}
+                            <strong className="text-slate-700">
+                              {dInfo.text}
+                            </strong>
+                          </span>
                         </span>
-                        <span className="text-[10px] text-indigo-600 bg-indigo-100/70 px-1.5 py-0.5 rounded font-medium flex items-center gap-1">
-                          {summarizingId === t.id && (
-                            <span className="inline-block w-1.5 h-1.5 rounded-full bg-indigo-600 animate-ping" />
-                          )}
-                          <span>Gemini 3.5</span>
-                        </span>
-                      </div>
-                      <div className="whitespace-pre-line leading-relaxed text-slate-700 font-normal">
-                        {t.summary || "Connecting to AI stream..."}
-                        {summarizingId === t.id && (
-                          <span className="inline-block w-1.5 h-3 ml-0.5 bg-indigo-600 animate-pulse align-middle" />
+                        {dInfo.badge && (
+                          <span
+                            className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
+                              dInfo.urgency === "urgent"
+                                ? "bg-amber-50 text-amber-700 border-amber-200"
+                                : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                            }`}
+                          >
+                            {dInfo.badge}
+                          </span>
                         )}
                       </div>
-                    </div>
+                    );
+                  })()}
+
+                  {t.sourceUrl && (
+                    <a
+                      href={t.sourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[#2563eb] hover:text-[#1d4ed8] font-semibold flex items-center gap-1 hover:underline transition shrink-0"
+                    >
+                      View Portal ↗
+                    </a>
                   )}
                 </div>
               </div>
-
-              {/* Card Footer: Deadline & Direct Portal Link */}
-              <div className="pt-3.5 border-t border-slate-100 flex items-center justify-between text-xs gap-2">
-                {(() => {
-                  const dInfo = formatDeadline(t.deadline);
-                  return (
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-slate-500 flex items-center gap-1">
-                        <span>📅</span>
-                        <span>
-                          Deadline:{" "}
-                          <strong className="text-slate-700">
-                            {dInfo.text}
-                          </strong>
-                        </span>
-                      </span>
-                      {dInfo.badge && (
-                        <span
-                          className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
-                            dInfo.urgency === "urgent"
-                              ? "bg-amber-50 text-amber-700 border-amber-200"
-                              : "bg-emerald-50 text-emerald-700 border-emerald-200"
-                          }`}
-                        >
-                          {dInfo.badge}
-                        </span>
-                      )}
-                    </div>
-                  );
-                })()}
-
-                {t.sourceUrl && (
-                  <a
-                    href={t.sourceUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-blue-600 hover:text-blue-800 font-semibold flex items-center gap-1 hover:underline transition shrink-0"
-                  >
-                    View Portal ↗
-                  </a>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
