@@ -11,6 +11,7 @@ import catRoute from "./routes/categories.js";
 import tenderRoute from "./routes/tenders.js";
 import {authLimiter,scraperLimiter,apiLimiter} from "./middlewares/rateLimiter.js";
 import webhookRoute from './routes/webhook.js';
+import paymentRoute, { razorpayWebhookHandler } from './routes/payments.js';
 import wrapAsync from "./middlewares/wrapAsync.js";
 import {dispatchWebhook} from './workers/webhookDispatcher.js';
 
@@ -19,6 +20,13 @@ const port = process.env.PORT || 8000;
 const app=express();
 
 app.set("trust proxy", 1);
+
+// Mount Razorpay webhook with raw body BEFORE express.json() so HMAC signature matches
+app.post(
+  "/api/payments/webhook",
+  express.raw({ type: "application/json" }),
+  razorpayWebhookHandler
+);
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -87,6 +95,7 @@ app.use("/api/auth",authLimiter,authRoute);
 app.use('/api/categories',apiLimiter, catRoute);
 app.use('/api/tenders',apiLimiter, tenderRoute);
 app.use('/api/webhooks',apiLimiter,webhookRoute);
+app.use('/api/payments', apiLimiter, paymentRoute);
 
 // Global Error Handler
 app.use((err, req, res, next) => {

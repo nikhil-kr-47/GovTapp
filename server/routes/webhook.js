@@ -16,6 +16,34 @@ router.route("/")
         return res.status(400).json({ error: "Required fields are not provided correctly." });
     }
 
+    // Plan Entitlement Guard: ensure user has an active subscription within maxWebhooks limit
+    const [userSub, currentCount] = await Promise.all([
+        prisma.userSubscription.findUnique({
+            where: { userId: req.userId },
+            include: { plan: true },
+        }),
+        prisma.webhookSubscription.count({
+            where: { userId: req.userId },
+        }),
+    ]);
+
+    const isExpired =
+        userSub?.currentPeriodEnd && new Date(userSub.currentPeriodEnd).getTime() < Date.now();
+
+    if (!userSub || userSub.status !== "ACTIVE" || isExpired) {
+        return res.status(403).json({
+            error: "An active subscription plan is required to register webhooks.",
+            code: "SUBSCRIPTION_REQUIRED",
+        });
+    }
+
+    if (currentCount >= userSub.plan.maxWebhooks) {
+        return res.status(403).json({
+            error: `Plan limit reached (${userSub.plan.maxWebhooks} webhooks). Upgrade your plan to add more.`,
+            code: "PLAN_LIMIT_REACHED",
+        });
+    }
+
     const webhookSecret = generateWebhookSecret();
 
     const subscription = await prisma.webhookSubscription.create({
