@@ -12,6 +12,7 @@ import tenderRoute from "./routes/tenders.js";
 import {authLimiter,scraperLimiter,apiLimiter} from "./middlewares/rateLimiter.js";
 import webhookRoute from './routes/webhook.js';
 import paymentRoute, { razorpayWebhookHandler } from './routes/payments.js';
+import adminRoute from './routes/admin.js';
 import wrapAsync from "./middlewares/wrapAsync.js";
 import {dispatchWebhook} from './workers/webhookDispatcher.js';
 
@@ -96,6 +97,7 @@ app.use('/api/categories',apiLimiter, catRoute);
 app.use('/api/tenders',apiLimiter, tenderRoute);
 app.use('/api/webhooks',apiLimiter,webhookRoute);
 app.use('/api/payments', apiLimiter, paymentRoute);
+app.use('/api/admin', apiLimiter, adminRoute);
 
 // Global Error Handler
 app.use((err, req, res, next) => {

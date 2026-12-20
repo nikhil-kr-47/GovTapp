@@ -318,7 +318,8 @@ export default function Webhooks() {
                       </div>
                       <p className="text-xs text-slate-600 mb-5">
                         Up to <strong className="text-slate-900">{plan.maxWebhooks}</strong>{" "}
-                        active webhook endpoints with HMAC-SHA256 signing &amp; automatic retries.
+                        active webhook endpoints with HMAC-SHA256 signing &amp; automatic retries
+                        {plan.includeEmailAlerts ? ", plus instant email alerts." : "."}
                       </p>
                     </div>
 

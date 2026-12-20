@@ -356,15 +356,33 @@ async function runScraper() {
       stats.savedTenders.push({ id: saved.id, title: saved.title, referenceNo: saved.referenceNo });
       console.log(`[NEW TENDER SAVED] "${saved.title}" [Ref: ${saved.referenceNo}]`);
 
-      // Notify users subscribed to this category
+      // Notify users subscribed to this category (Premium Email Alerts only)
       if (saved.categoryId) {
         const interestedUsers = await prisma.userCategory.findMany({
           where: { categoryId: saved.categoryId },
-          include: { user: true },
+          include: {
+            user: {
+              include: {
+                subscription: {
+                  include: { plan: true },
+                },
+              },
+            },
+          },
         });
 
         for (let iu of interestedUsers) {
-          if (iu.user?.email) {
+          const sub = iu.user?.subscription;
+          const isExpired =
+            sub?.currentPeriodEnd &&
+            new Date(sub.currentPeriodEnd).getTime() < Date.now();
+          const hasEmailPlan =
+            sub &&
+            sub.status === "ACTIVE" &&
+            !isExpired &&
+            sub.plan?.includeEmailAlerts;
+
+          if (iu.user?.email && hasEmailPlan) {
             try {
               await sendAlert(iu.user.email, saved);
               console.log(`Alert email sent to ${iu.user.email} for tender "${saved.title}"`);

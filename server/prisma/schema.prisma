@@ -19,6 +19,7 @@ model User {
   createdAt DateTime @default(now())
   categories UserCategory[]
   savedTenders SavedTender[]
+  role String @default("USER") // "USER" | "SUPER_ADMIN"
   webhooks WebhookSubscription[]
   subscription UserSubscription?
   payments Payment[]
@@ -132,6 +133,7 @@ model Plan {
   displayName String 
   priceInPaise     Int                // Store in paise (e.g. 49900 = ₹499), NEVER Float!
   maxWebhooks Int 
+  includeEmailAlerts Boolean @default(false)
   billingCycleDays Int @default(30)
   isActive Boolean @default(true)
   subscriptions UserSubscription[]
@@ -176,4 +178,17 @@ model RazorpayWebhookEvent{
   eventId String @unique
   eventType String
   createdAt DateTime @default(now())
+}
+
+//Record super admin actions
+model AuditAdminLog{
+  id String @id @default(uuid())
+  adminId String
+  action String // e.g. "PLAN_CREATED", "PLAN_UPDATED", "DLQ_REPLAYED", "SUB_GRANTED"
+  targetId String?
+  details Json?
+  createdAt DateTime @default(now())
+
+  @@index([adminId])
+  @@index([createdAt])
 }
